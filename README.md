@@ -1,6 +1,6 @@
 # Ferramenta de Captura (Windows)
 
-Clone portatil da Ferramenta de Recorte do Windows, em um unico `.exe` (~25 KB), sem instalacao e sem dependencias alem do .NET Framework 4 que ja vem no Windows 10/11.
+Clone portatil da Ferramenta de Recorte do Windows, em um unico `.exe` (menos de 500 KB), sem instalacao e sem dependencias alem do .NET Framework 4 que ja vem no Windows 10/11.
 
 ## Recursos
 - Modos: retangulo, forma livre, janela, tela inteira, **rolagem automatica**, **rolagem manual** e **gravacao em GIF** (multi-monitor, DPI alto); voce escolhe o modo na lista ao lado de "+ Novo", na barra durante a selecao ou no menu da bandeja
@@ -84,8 +84,10 @@ Roda os testes automatizados (anotacoes, GIF, rolagem, configuracoes, OCR). Veja
 | Atalho global (durante gravacao) | Para a gravacao |
 
 ## Estrutura
-- `src/` - codigo-fonte (Native, OverlayForm, Canvas, Annotations, TextPrompt, ScrollCapture, RecorderForm, GifWriter, Ocr, Theme, Settings, SettingsForm, MainForm, Program)
-- `build.bat` - script de compilacao
+- `src/` - codigo-fonte: janela e captura (MainForm, OverlayForm, Canvas, ScrollCapture, ScrollSession, RecorderForm, GifWriter, Ocr), CLI e MCP (Cli, McpServer), permissoes (Permissions, PermissionDialog), visual (Theme, AppRenderer, Icons, FlatButton)
+- `tests/` - testes automatizados
+- `docs/` - guia do usuario, CLI, MCP, permissoes e material de design
+- `build.bat` / `test.bat` - compilar e testar
 - `assets/icon.ico` - icone (gerado por `tools/MakeIcon.cs`)
 
 

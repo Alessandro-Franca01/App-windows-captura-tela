@@ -16,6 +16,7 @@ namespace CapturaTela
         readonly CheckBox startup = new CheckBox();
         readonly CheckBox notify = new CheckBox();
         readonly ComboBox themeBox = new ComboBox();
+        readonly Label hotkeyWarn = new Label();
         uint mods;
         Keys key;
 
@@ -41,6 +42,11 @@ namespace CapturaTela
             hotkeyBox.GotFocus += delegate { BeginInvoke(new Action(delegate { hotkeyBox.SelectionStart = hotkeyBox.TextLength; hotkeyBox.SelectionLength = 0; })); };
             Controls.Add(hotkeyBox);
             Muted("Clique na caixa e aperte as teclas.\nCtrl+Shift+S continua funcionando.", 262, 66, 258, 34);
+
+            hotkeyWarn.Left = 20; hotkeyWarn.Top = 95; hotkeyWarn.Width = 500; hotkeyWarn.Height = 19;
+            hotkeyWarn.Text = "⚠ Atalho em uso por outro programa. Escolha outro.";
+            hotkeyWarn.Visible = false;
+            Controls.Add(hotkeyWarn);
 
             // ---- Salvamento ----
             Section("Salvamento", 116);
@@ -94,6 +100,19 @@ namespace CapturaTela
             Theme.ScaleForDpi(this);
             Theme.Apply(this);
             foreach (Control c in Controls) { var l = c as Label; if (l != null && l.Tag as string == "muted") l.ForeColor = Theme.Muted; }
+            hotkeyWarn.ForeColor = Theme.Warning;
+        }
+
+        // o MainForm libera os proprios atalhos enquanto esta janela esta aberta: o teste vale para todos
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            CheckHotkey();
+        }
+
+        void CheckHotkey()
+        {
+            if (IsHandleCreated) hotkeyWarn.Visible = !Native.HotkeyFree(Handle, mods, key);
         }
 
         // ---- construcao ----
@@ -163,6 +182,7 @@ namespace CapturaTela
             mods = m; key = e.KeyCode;
             hotkeyBox.Text = AppSettings.HotkeyText(mods, key);
             hotkeyBox.SelectionStart = hotkeyBox.TextLength; hotkeyBox.SelectionLength = 0;
+            CheckHotkey();
         }
 
         void Apply()

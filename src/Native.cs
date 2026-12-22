@@ -62,6 +62,15 @@ namespace CapturaTela
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mod, uint vk);
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        // Testa se o atalho pode ser registrado (nenhum programa o esta usando); nao deixa nada registrado.
+        public static bool HotkeyFree(IntPtr hWnd, uint mods, System.Windows.Forms.Keys key)
+        {
+            const int probeId = 0x7001;
+            if (!RegisterHotKey(hWnd, probeId, mods, (uint)key)) return false;
+            UnregisterHotKey(hWnd, probeId);
+            return true;
+        }
         [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);

@@ -12,7 +12,7 @@ Sua primeira captura, em 3 passos:
 
 Para desistir no meio da seleção, aperte **Esc** ou clique com o botão direito.
 
-Dica: ao fechar a janela, o app continua na bandeja do sistema (perto do relógio), pronto para o Print Screen. Para sair de vez, clique com o botão direito no ícone da bandeja e escolha **Sair**.
+Dica: ao fechar a janela, o app continua na bandeja do sistema (perto do relógio), pronto para o Print Screen. No menu desse ícone, o atalho aparece ao lado do modo que ele vai usar. Para sair de vez, clique com o botão direito no ícone da bandeja e escolha **Sair**.
 
 ## Modos de captura
 Escolha o modo na lista ao lado do botão "Nova captura". Durante a seleção, uma barra no topo da tela permite trocar de modo (ou aperte as teclas 1 a 7).
@@ -87,7 +87,7 @@ Zoom: segure Ctrl e gire a roda do mouse, ou use os botões -, +, 100% e Ajustar
 
 ## Configurações
 Clique em **Configurações** (canto direito, no alto da janela):
-- **Atalho de captura**: clique na caixa e aperte as teclas que você quer usar.
+- **Atalho de captura**: clique na caixa e aperte as teclas que você quer usar. Se outro programa já usa o atalho, aparece um aviso logo abaixo.
 - **Salvar automaticamente**: escolha a pasta e o formato (PNG ou JPG).
 - **Bandeja**: mantém o app aberto ao fechar a janela.
 - **Iniciar com o Windows**: abre minimizado na bandeja ao ligar o computador.
