@@ -145,6 +145,19 @@ namespace CapturaTela.Tests
                 Assert.Equal("Risco alto", PermissionRisk.Label(RiskLevel.High), "rotulo");
             });
 
+            TestRunner.Run("visual: teste de atalho livre nao deixa o atalho registrado", delegate
+            {
+                using (var a = new Form())
+                using (var b = new Form())
+                {
+                    uint mods = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_SHIFT;
+                    Assert.True(Native.HotkeyFree(a.Handle, mods, Keys.F11), "livre");
+                    Assert.True(Native.RegisterHotKey(b.Handle, 1, mods, (uint)Keys.F11), "a sonda nao pode prender o atalho");
+                    try { Assert.True(!Native.HotkeyFree(a.Handle, mods, Keys.F11), "em uso"); }
+                    finally { Native.UnregisterHotKey(b.Handle, 1); }
+                }
+            });
+
             TestRunner.Run("visual: ajuda mantem o negrito no Markup e tira do texto puro", delegate
             {
                 var t = HelpContent.Parse("## Um\nTexto **forte** aqui.\n- item **a**");

@@ -18,6 +18,8 @@ namespace CapturaTela
         bool firstShow = true;
         bool exiting;
         bool capturing;
+        bool ocrRunning;
+        readonly Dictionary<CaptureMode, ToolStripMenuItem> trayModes = new Dictionary<CaptureMode, ToolStripMenuItem>();
         IStoppable activeSession;   // gravacao de GIF ou rolagem manual em andamento
 
         readonly ToolStrip bar = new ToolStrip();
@@ -215,7 +217,9 @@ namespace CapturaTela
 
         void RunOcr()
         {
-            if (canvas.Image == null) return;
+            if (canvas.Image == null || ocrRunning) return;
+            ocrRunning = true;
+            ocrBtn.Enabled = false;
             statusLabel.Text = "Reconhecendo texto...";
             Cursor = Cursors.WaitCursor;
             using (var flat = canvas.Flatten())
@@ -225,6 +229,8 @@ namespace CapturaTela
                     BeginInvoke(new Action(delegate
                     {
                         Cursor = Cursors.Default;
+                        ocrRunning = false;
+                        ocrBtn.Enabled = canvas.Image != null;
                         if (error != null)
                         {
                             statusLabel.Text = "OCR falhou";
@@ -247,7 +253,7 @@ namespace CapturaTela
 
         // ------------------------------------------------------------ Bandeja
 
-        void TrayItem(ContextMenuStrip menu, string text, IconKind icon, EventHandler click)
+        ToolStripMenuItem TrayItem(ContextMenuStrip menu, string text, IconKind icon, EventHandler click)
         {
             var item = new ToolStripMenuItem(text);
             item.Tag = icon;
@@ -256,6 +262,7 @@ namespace CapturaTela
             item.Padding = new Padding((int)(4 * uiScale), (int)(5 * uiScale), (int)(4 * uiScale), (int)(5 * uiScale));
             item.Click += click;
             menu.Items.Add(item);
+            return item;
         }
 
         void BuildTray()
@@ -264,17 +271,22 @@ namespace CapturaTela
             menu.ImageScalingSize = new Size(iconSize, iconSize);
             TrayItem(menu, "Abrir a Ferramenta de Captura", IconKind.Capture, delegate { ShowMain(); });
             menu.Items.Add(new ToolStripSeparator());
-            TrayItem(menu, "Capturar retângulo", IconKind.ModeRect, delegate { StartCapture(CaptureMode.Rectangle); });
-            TrayItem(menu, "Capturar forma livre", IconKind.ModeFree, delegate { StartCapture(CaptureMode.Freeform); });
-            TrayItem(menu, "Capturar janela", IconKind.ModeWindow, delegate { StartCapture(CaptureMode.Window); });
-            TrayItem(menu, "Capturar tela inteira", IconKind.ModeScreen, delegate { StartCapture(CaptureMode.FullScreen); });
-            TrayItem(menu, "Captura com rolagem automática", IconKind.ScrollAuto, delegate { StartCapture(CaptureMode.Scroll); });
-            TrayItem(menu, "Captura com rolagem manual", IconKind.ScrollManual, delegate { StartCapture(CaptureMode.ScrollManual); });
-            TrayItem(menu, "Gravar GIF", IconKind.Gif, delegate { StartCapture(CaptureMode.Record); });
+            trayModes[CaptureMode.Rectangle] = TrayItem(menu, "Capturar retângulo", IconKind.ModeRect, delegate { StartCapture(CaptureMode.Rectangle); });
+            trayModes[CaptureMode.Freeform] = TrayItem(menu, "Capturar forma livre", IconKind.ModeFree, delegate { StartCapture(CaptureMode.Freeform); });
+            trayModes[CaptureMode.Window] = TrayItem(menu, "Capturar janela", IconKind.ModeWindow, delegate { StartCapture(CaptureMode.Window); });
+            trayModes[CaptureMode.FullScreen] = TrayItem(menu, "Capturar tela inteira", IconKind.ModeScreen, delegate { StartCapture(CaptureMode.FullScreen); });
+            trayModes[CaptureMode.Scroll] = TrayItem(menu, "Captura com rolagem automática", IconKind.ScrollAuto, delegate { StartCapture(CaptureMode.Scroll); });
+            trayModes[CaptureMode.ScrollManual] = TrayItem(menu, "Captura com rolagem manual", IconKind.ScrollManual, delegate { StartCapture(CaptureMode.ScrollManual); });
+            trayModes[CaptureMode.Record] = TrayItem(menu, "Gravar GIF", IconKind.Gif, delegate { StartCapture(CaptureMode.Record); });
             menu.Items.Add(new ToolStripSeparator());
             TrayItem(menu, "Configurações", IconKind.Settings, delegate { ShowMain(); OpenSettings(); });
             TrayItem(menu, "Ajuda (F1)", IconKind.Help, delegate { ShowMain(); OpenHelp(0); });
             TrayItem(menu, "Sair", IconKind.Close, delegate { exiting = true; Close(); });
+            // o atalho global captura no modo escolhido: o menu mostra o atalho ao lado dele
+            menu.Opening += delegate
+            {
+                foreach (var kv in trayModes) kv.Value.ShortcutKeyDisplayString = kv.Key == CurrentMode ? HotkeyLabel() : null;
+            };
             tray.ContextMenuStrip = menu;
             tray.Icon = AppIcon.Get(SystemInformation.SmallIconSize);
             tray.Text = "Ferramenta de Captura";
@@ -433,11 +445,14 @@ namespace CapturaTela
 
         void OpenSettings()
         {
+            // libera os atalhos: a caixa recebe as teclas (sem disparar captura) e da para saber se estao em uso
+            UnregisterHotkeys();
             using (var f = new SettingsForm(settings))
             {
-                if (f.ShowDialog(this) == DialogResult.OK)
+                DialogResult answer = f.ShowDialog(this);
+                RegisterHotkeys();
+                if (answer == DialogResult.OK)
                 {
-                    RegisterHotkeys();
                     UpdatePlaceholder();
                     ApplyTheme();
                 }
@@ -477,15 +492,19 @@ namespace CapturaTela
 
         protected override void OnHandleDestroyed(EventArgs e)
         {
+            UnregisterHotkeys();
+            base.OnHandleDestroyed(e);
+        }
+
+        void UnregisterHotkeys()
+        {
             Native.UnregisterHotKey(Handle, HotkeyMain);
             Native.UnregisterHotKey(Handle, HotkeyCtrlShiftS);
-            base.OnHandleDestroyed(e);
         }
 
         void RegisterHotkeys()
         {
-            Native.UnregisterHotKey(Handle, HotkeyMain);
-            Native.UnregisterHotKey(Handle, HotkeyCtrlShiftS);
+            UnregisterHotkeys();
             bool ok = Native.RegisterHotKey(Handle, HotkeyMain, settings.HotMods, (uint)settings.HotKey);
             bool isCtrlShiftS = settings.HotMods == (Native.MOD_CONTROL | Native.MOD_SHIFT) && settings.HotKey == Keys.S;
             if (!isCtrlShiftS) Native.RegisterHotKey(Handle, HotkeyCtrlShiftS, Native.MOD_CONTROL | Native.MOD_SHIFT, (uint)Keys.S);
